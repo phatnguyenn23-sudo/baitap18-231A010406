@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memory Card Game</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #111827;
+      color: white;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    main {
+      width: 100%;
+      max-width: 500px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    button {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* GRID */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* CARD */
+    .card {
+      aspect-ratio: 1 / 1;
+      perspective: 800px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.5s;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      border-radius: 10px;
+      backface-visibility: hidden;
+    }
+
+    .front {
+      background: #1f2933;
+    }
+
+    .back {
+      background: #22d3ee;
+      color: #0f172a;
+      transform: rotateY(180deg);
+    }
+
+    .card:hover {
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🧠 Memory Game</h1>
+
+    <div class="info">
+      <span>Moves: <strong id="moves">0</strong></span>
+      <button id="reset">Reset</button>
+    </div>
+
+    <section class="grid" id="grid"></section>
+  </main>
+
+  <script>
+    const grid = document.getElementById("grid");
+    const movesEl = document.getElementById("moves");
+    const resetBtn = document.getElementById("reset");
+
+    const icons = ["🍎", "🍌", "🍇", "🍓"];
+    let cards = [];
+    let first = null;
+    let second = null;
+    let lock = false;
+    let moves = 0;
+
+    function shuffle(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function createCard(icon) {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.dataset.icon = icon;
+
+      card.innerHTML = `
+        <div class="card-inner">
+          <div class="face front">?</div>
+          <div class="face back">${icon}</div>
+        </div>
+      `;
+
+      card.addEventListener("click", () => flipCard(card));
+      return card;
+    }
+
+    function flipCard(card) {
+      if (lock || card === first || card.classList.contains("matched")) return;
+
+      card.classList.add("flipped");
+
+      if (!first) {
+        first = card;
+        return;
+      }
+
+      second = card;
+      moves++;
+      movesEl.textContent = moves;
+      checkMatch();
+    }
+
+    function checkMatch() {
+      if (first.dataset.icon === second.dataset.icon) {
+        first.classList.add("matched");
+        second.classList.add("matched");
+        resetTurn();
+        checkWin();
+      } else {
+        lock = true;
+        setTimeout(() => {
+          first.classList.remove("flipped");
+          second.classList.remove("flipped");
+          resetTurn();
+        }, 800);
+      }
+    }
+
+    function resetTurn() {
+      first = null;
+      second = null;
+      lock = false;
+    }
+
+    function checkWin() {
+      const matched = document.querySelectorAll(".matched");
+      if (matched.length === cards.length) {
+        setTimeout(() => {
+          alert(`🎉 Bạn thắng sau ${moves} lượt!`);
+        }, 300);
+      }
+    }
+
+    function startGame() {
+      grid.innerHTML = "";
+      moves = 0;
+      movesEl.textContent = moves;
+
+      cards = shuffle([...icons, ...icons]);
+      cards.forEach(icon => grid.appendChild(createCard(icon)));
+    }
+
+    resetBtn.addEventListener("click", startGame);
+    startGame();
+  </script>
+</body>
+</html>
